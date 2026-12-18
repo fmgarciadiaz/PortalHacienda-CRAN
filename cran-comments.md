@@ -3,6 +3,26 @@
 * ubuntu 12.04 (on travis-ci), R 3.1.2
 * win-builder (devel and release)
 
+## 17-12-26 v0.1.9
+-------------------
+This is an update of the package PortalHacienda.
+
+Changes:
+- Fixed the HTTP 521 failures reported for the Get() example and Tutorial.Rmd.
+- Get() and Search_online() now report connection failures and unsuccessful HTTP responses.
+- Get(detail = TRUE) preserves the downloaded series if the optional metadata lookup fails.
+- The runnable examples and tutorial work offline using attributed historical data from Argentina.
+
+Test environments:
+- local macOS (x86_64), R 4.6.1
+- R CMD check --as-cran with remote incoming checks enabled through cloud.r-project.org
+
+R CMD check results:
+0 errors | 0 warnings | 1 note (local HTML Tidy too old to validate the HTML manual)
+
+The incoming feasibility checks, examples, vignette rebuild, and PDF manual check passed.
+
+
 ## 17-04-26 v0.1.8
 -------------------
 This is an update of the package PortalHacienda.
