@@ -5,7 +5,7 @@
 [![CRAN
 status](https://www.r-pkg.org/badges/version/PortalHacienda)](https://cran.r-project.org/package=PortalHacienda)
 [![Lifecycle:
-experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+stable](https://img.shields.io/badge/lifecycle-stable-green.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3893947.svg)](https://doi.org/10.5281/zenodo.3893947)
 [![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/PortalHacienda?color=ff69b4)](https://cran.r-project.org/package=PortalHacienda)
 [![R-CMD-check](https://github.com/fmgarciadiaz/PortalHacienda-CRAN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/fmgarciadiaz/PortalHacienda-CRAN/actions/workflows/R-CMD-check.yaml)
@@ -45,9 +45,7 @@ Búsqueda de series en la base de meta-datos online con `Search_online`.
 
 ``` r
 # Cargar el paquete
-library(PortalHacienda)
-#> =============================================================================
-#> Acceso API Portal Datos Hacienda - v 0.1.7 - 06-2023 por F.García Díaz
+suppressPackageStartupMessages(library(PortalHacienda))
 # Buscar series relacionadas con el tipo de cambio
 Series_TCN <- Search_online("tipo de cambio")
 #> Downloading time-series database...
