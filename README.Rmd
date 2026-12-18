@@ -39,7 +39,7 @@ Para instalar el paquete desde [CRAN](https://CRAN.R-project.org) con:
 install.packages("PortalHacienda")
 ```
 
-Instalar versión de desarrollo: 
+Para instalar desde GitHub la versión del repositorio (**`r read.dcf("DESCRIPTION", fields = "Version")[1, 1]`**):
 
 ```{r gh-installation2, eval = FALSE}
 # install.packages("devtools")
