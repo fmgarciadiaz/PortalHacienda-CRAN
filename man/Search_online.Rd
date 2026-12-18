@@ -18,7 +18,7 @@ Se recomienda utilizar \code{Search_online("*")} para descargar todos los metada
 sin descargar toda la base nuevamente.
 }
 \examples{
-\donttest{
+\dontrun{
 Listado <- Search_online("Tipo de Cambio")
 Todaslasseries <- Search_online("*")
 }

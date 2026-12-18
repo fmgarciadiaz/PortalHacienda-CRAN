@@ -1,11 +1,11 @@
 Package: PortalHacienda
 Type: Package
 Title: Acceder Con R a Los Datos Del Portal De Hacienda
-Version: 0.1.8
+Version: 0.1.9
 Authors@R: person("Fernando", "Garcia Diaz", email = "fmgarciadiaz78@gmail.com",
                   role = c("aut", "cre"))
 Description: Obtener listado de datos, acceder y extender series del Portal de 
-    Datos de Hacienda.Las proyecciones se realizan con 'forecast', 
+    Datos de Hacienda. Las proyecciones se realizan con 'forecast',
     Hyndman RJ, Khandakar Y (2008) <doi:10.18637/jss.v027.i03>. 
     Search, download and forecast time-series from the Ministry of Economy 
     of Argentina. Forecasts are built with the 'forecast' package, 
@@ -24,12 +24,10 @@ Imports:
     httr,
     tibble (>= 3.0.1),
     magrittr (>= 1.5),
-    zoo (>= 1.8-8),
-    curl,
-    purrr
-RoxygenNote: 7.3.3
+    zoo (>= 1.8-8)
 Depends: R (>= 3.6.0)
 Suggests: 
     knitr,
     rmarkdown
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.2

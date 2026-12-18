@@ -21,8 +21,10 @@ Recomendado sólo para estimaciones rápidas. A diferencia de \code{Forecast}, n
 como input un XTS con múltiples series de tiempo.
 }
 \examples{
-\donttest{
-#' # Forecast de 12 meses del tipo de cambio
-TCN <- vForecast(Get("120.1_PCE_1993_0_24,120.1_ED1_1993_0_26", start_date = 2010),12)
-}
+# Proyectar con una muestra histórica mensual de Datos Argentina.
+archivo <- system.file("extdata", "tipo-de-cambio.csv", package = "PortalHacienda")
+datos <- utils::read.csv(archivo)
+serie <- xts::xts(datos[, c("tipo_de_cambio", "reservas_internacionales"), drop = FALSE],
+                  order.by = as.Date(datos$fecha))
+tail(vForecast(serie, N = 3), 3)
 }

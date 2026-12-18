@@ -22,8 +22,10 @@ XTS con la serie expandida e intervalos de confianza al % seleccionado en level
 Recomendado sólo para estimaciones rápidas.\code{Forecast} sólo acepta XTS con una única serie de tiempo. Para múltiples series usar \code{vForecast}
 }
 \examples{
-# Forecast de 12 meses del tipo de cambio
-\donttest{
-TCN <- Forecast(Get("174.1_T_DE_CATES_0_0_32", start_date = "2017", timeout = 15))
-}
+# Proyectar con una muestra histórica mensual de Datos Argentina.
+archivo <- system.file("extdata", "tipo-de-cambio.csv", package = "PortalHacienda")
+datos <- utils::read.csv(archivo)
+serie <- xts::xts(datos[, "tipo_de_cambio", drop = FALSE],
+                  order.by = as.Date(datos$fecha))
+tail(Forecast(serie, N = 3), 3)
 }

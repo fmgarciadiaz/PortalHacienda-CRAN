@@ -1,3 +1,9 @@
+# PortalHacienda 0.1.9
+
+- Handle connection failures and unsuccessful HTTP responses, including HTTP 521, with an informative message.
+- Keep downloaded series available when the optional metadata lookup fails.
+- Run the forecasting examples and tutorial offline using a bundled sample of Argentina's historical exchange rate.
+
 # PortalHacienda 0.1.7
 - Minor fixes to remove notes 
 - Set LazyData = FALSE

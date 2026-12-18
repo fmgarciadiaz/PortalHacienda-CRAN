@@ -9,7 +9,6 @@
 
 # Importar el operador de pipe
 #' @importFrom magrittr "%>%"
-#' @importFrom purrr safely
 
 utils::globalVariables(c("serie_descripcion", "serie_id"))   # Evitar notes del check
 
@@ -17,7 +16,9 @@ utils::globalVariables(c("serie_descripcion", "serie_id"))   # Evitar notes del 
 .onAttach <- function(libname, pkgname) {
   packageStartupMessage(
     "=============================================================================" %+% "\n" %+%
-    "Acceso API Portal Datos Hacienda - v 0.1.8b - 04-2026 por F.Garc" %+%
+    "Acceso API Portal Datos Hacienda - v " %+%
+    as.character(utils::packageVersion(pkgname, lib.loc = libname)) %+%
+    " por F.Garc" %+%
     "\U00ED" %+% "a D" %+% "\U00ED" %+% "az" %+% "\n")
 }
 
@@ -34,8 +35,24 @@ freq <- function(x) {
                       yearly = 1)
   }
 
-# Get safely
-safe_GET <- purrr::safely(httr::GET)
+# Descargar sin depender de la tabla de estados HTTP de httr.
+download_response <- function(url, recurso, config, query = NULL) {
+  respuesta <- tryCatch(
+    httr::GET(url, config = config, query = query),
+    curl_error = function(e) {
+      message("No se pudo descargar ", recurso, ": ", conditionMessage(e))
+      NULL
+    }
+  )
+  if (is.null(respuesta)) return(NULL)
+
+  estado <- httr::status_code(respuesta)
+  if (estado < 200L || estado >= 300L) {
+    message("No se pudo descargar ", recurso, ": HTTP ", estado, ".")
+    return(NULL)
+  }
+  respuesta
+}
 
 # ==========================================================================
 #' Acceder a la API del Portal de Datos
@@ -57,45 +74,27 @@ safe_GET <- purrr::safely(httr::GET)
 #' @return Un objeto XTS con la serie seleccionada en ID. NULL en caso de error.
 #' @export
 #' @examples
+#' \dontrun{
 #' # Cargar serie mensual de TCN
 #' TCN     <- Get("174.1_T_DE_CATES_0_0_32", start_date = "2017", timeout = 15)
+#' }
 Get <- function(series, start_date = NULL, end_date = NULL, representation_mode = NULL,
                 collapse = NULL, collapse_aggregation = NULL, limit = 1000, timeout = 10,
                 detail = FALSE) {
 
-  # 1. Check internet connection
-  if (!curl::has_internet()) {
-    message("Sorry, no internet connection. Could not download data series.")
-    return(invisible(NULL))
-  }
-  # If OK try to download
+  config <- httr::timeout(timeout)
+  query <- list(ids = series, start_date = start_date, end_date = end_date,
+                representation_mode = representation_mode, collapse = collapse,
+                collapse_aggregation = collapse_aggregation, format = "csv",
+                limit = limit)
+  url <- "http://apis.datos.gob.ar/series/api/series?"
   cat("Downloading data series...\n")
-  url_base <- "http://apis.datos.gob.ar/series/api/series?"   # Cambiar URL base si cambia en la WEB
-  serie <- safe_GET(url = url_base, query = list(ids = series,
-                                                        start_date = start_date,
-                                                        end_date = end_date,
-                                                        representation_mode = representation_mode,
-                                                        collapse = collapse,
-                                                        collapse_aggregation = collapse_aggregation,
-                                                        format = "csv",
-                                                        limit = limit),
-                                                        httr::timeout(timeout))[[1]]
-  # 2. Check if timed-out
-  if (!inherits(serie, "response")) {
-    message("Timed out. Please retry later.")
-    return(invisible(NULL))
-  }
+  respuesta <- download_response(url, "la serie", config, query)
+  if (is.null(respuesta)) return(invisible(NULL))
 
-  # 3. Message for status > 400
-  if (httr::http_error(serie)) {
-    httr::message_for_status(serie, "download data series.\n")
-    message("Server returned this message: " %+% httr::content(serie)[[1]][[1]]) # message with API returned error
-    return(invisible(NULL))
-  }
-
-  suppressMessages(serie <- httr::content(serie, encoding = "UTF-8"))
-  if (detail == TRUE) {
-    Listado <- Search_online()
+  suppressMessages(serie <- httr::content(respuesta, encoding = "UTF-8"))
+  Listado <- if (detail == TRUE) Search_online() else NULL
+  if (!is.null(Listado)) {
     Nombres <-  Listado %>% dplyr::filter(grepl(gsub("\\,", "\\|", series), serie_id)) %>%
     dplyr::select(serie_id, serie_descripcion)                                                   # obtener descripciones
     serie <- xts::xts(serie[, -1], order.by = lubridate::ymd(serie$indice_tiempo), unique = TRUE, desc = Nombres[2])  # Pasar a XTS
@@ -132,10 +131,12 @@ Get <- function(series, start_date = NULL, end_date = NULL, representation_mode 
 #' @importFrom zoo "as.Date"
 #'
 #' @examples
-#' # Forecast de 12 meses del tipo de cambio
-#' \donttest{
-#' TCN <- Forecast(Get("174.1_T_DE_CATES_0_0_32", start_date = "2017", timeout = 15))
-#' }
+#' # Proyectar con una muestra histórica mensual de Datos Argentina.
+#' archivo <- system.file("extdata", "tipo-de-cambio.csv", package = "PortalHacienda")
+#' datos <- utils::read.csv(archivo)
+#' serie <- xts::xts(datos[, "tipo_de_cambio", drop = FALSE],
+#'                   order.by = as.Date(datos$fecha))
+#' tail(Forecast(serie, N = 3), 3)
 Forecast <- function(SERIE, N = 6, confidence = c(80), ...) {
   if (confidence == FALSE)
     level <- c(95)
@@ -187,10 +188,12 @@ Forecast <- function(SERIE, N = 6, confidence = c(80), ...) {
 #' @importFrom zoo "as.Date"
 #'
 #' @examples
-#' \donttest{
-#' #' # Forecast de 12 meses del tipo de cambio
-#' TCN <- vForecast(Get("120.1_PCE_1993_0_24,120.1_ED1_1993_0_26", start_date = 2010),12)
-#' }
+#' # Proyectar con una muestra histórica mensual de Datos Argentina.
+#' archivo <- system.file("extdata", "tipo-de-cambio.csv", package = "PortalHacienda")
+#' datos <- utils::read.csv(archivo)
+#' serie <- xts::xts(datos[, c("tipo_de_cambio", "reservas_internacionales"), drop = FALSE],
+#'                   order.by = as.Date(datos$fecha))
+#' tail(vForecast(serie, N = 3), 3)
 vForecast <- function(SERIE, N = 6, ...) {
   attr(SERIE, "frequency") <- freq(SERIE)                                                    # Fijar su frecuencia en base a estimacion de periocididad
   SERIE.fit <- lapply(SERIE, function(x) forecast::forecast(forecast::auto.arima(x,
@@ -221,32 +224,17 @@ vForecast <- function(SERIE, N = 6, ...) {
 #' @export
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' Listado <- Search_online("Tipo de Cambio")
 #' Todaslasseries <- Search_online("*")
 #' }
 Search_online <- function(PATTERN = "*") {
-  # 1. Check internet connection
-  if (!curl::has_internet()) {
-    message("Sorry, no internet connection. Could not download time-series database.")
-    return(invisible(NULL))
-  }
+  url <- paste0("http://infra.datos.gob.ar/catalog/modernizacion/dataset/1/",
+                "distribution/1.2/download/series-tiempo-metadatos.csv")
   cat("Downloading time-series database...\n")
-  Temp <- safe_GET("http://infra.datos.gob.ar/catalog/modernizacion/dataset/1/distribution/1.2/download/series-tiempo-metadatos.csv",
-                    httr::progress(), timeout = 5 )[[1]]  # Fixed as per CRAN suggestion
+  Temp <- download_response(url, "los metadatos", httr::timeout(5))
+  if (is.null(Temp)) return(invisible(NULL))
 
-  # 2. Check if timed-out
-  if (!inherits(Temp, "response")) {
-    message("Timed out. Please retry later.")
-    return(invisible(NULL))
-  }
-
-  # 3. Message for status > 400
-  if (httr::http_error(Temp)) {
-    httr::message_for_status(Temp, "download series meta-data.\n")
-    message("Server returned this message: " %+% httr::content(Temp)[[1]][[1]]) # message with API returned error
-    return(invisible(NULL))
-  }
   # Meta-data database has some problematic rows (server side problem) so don´t show warnings
   suppressWarnings(suppressMessages(Temp <- httr::content(Temp, encoding = "UTF-8")))
   return(Temp %>% dplyr::filter(grepl(PATTERN, serie_descripcion, ignore.case = TRUE)) %>%

@@ -44,6 +44,8 @@ disponibles en parametros consultar:
 \url{https://series-tiempo-ar-api.readthedocs.io/es/latest/}
 }
 \examples{
+\dontrun{
 # Cargar serie mensual de TCN
 TCN     <- Get("174.1_T_DE_CATES_0_0_32", start_date = "2017", timeout = 15)
+}
 }

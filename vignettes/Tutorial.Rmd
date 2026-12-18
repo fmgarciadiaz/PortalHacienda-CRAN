@@ -27,11 +27,10 @@ library(PortalHacienda)
 ## 2. Buscar la serie
 
 Luego buscamos las series de tipo de cambio con *Search_online*
-```{r search, results='hide', fig.keep='all', message = FALSE}
+```{r search, eval = FALSE}
 Series <- Search_online("Tipo de cambio")
-```
-```{r search2}
-tail(Series,10)
+
+head(Series, 10)
 ```
 
 
@@ -40,7 +39,7 @@ tail(Series,10)
 Identificamos el *serie_id* de la serie que nos interesa, en este caso "174.1_T_DE_CATES_0_0_32".
 Luego la descargamos con *Get*, seleccionando la fecha de inicio y otros parámetros.
 
-```{r descarga}
+```{r descarga, eval = FALSE}
 TCN <- Get("174.1_T_DE_CATES_0_0_32", start_date = "2010", timeout = 15)
 ```
 
@@ -49,23 +48,27 @@ TCN <- Get("174.1_T_DE_CATES_0_0_32", start_date = "2010", timeout = 15)
 
 Si necesitamos extender la serie rápidamente, podemos hacerlo con *Forecast*.
 La función utiliza la selección automática de modelos ARIMA del paquete 'forecast'.
-En este caso pedimos una proyección de 12 meses y crear bandas de confianza del 80%.
-La función nos devuelve la serie extendida e indica el modelo que auto-detectó.
+Para ejecutar esta sección sin conexión, usamos una copia incluida en el paquete
+de la misma serie mensual (`174.1_T_DE_CATES_0_0_32`), de enero de 2010 a
+diciembre de 2014. Los datos corresponden a la columna
+`tipo_de_cambio_en_pesos_equivalentes` de las
+[Series históricas de estadísticas monetarias de Argentina](https://infra.datos.gob.ar/catalog/sspm/dataset/174/distribution/174.1/download/series-historicas-monetarias.csv),
+publicadas por la Subsecretaría de Programación Macroeconómica en Datos Argentina
+bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+La muestra selecciona el período indicado y renombra las columnas, conservando
+los valores originales.
+Pedimos una proyección de 12 meses con intervalos del 80 %.
 
 ```{r forecast}
-if (length(TCN) > 0)
-TCN <- Forecast(TCN, N = 12 , confidence = c(80))
+archivo <- system.file("extdata", "tipo-de-cambio.csv", package = "PortalHacienda")
+datos <- utils::read.csv(archivo)
+TCN <- xts::xts(datos$tipo_de_cambio, order.by = as.Date(datos$fecha))
+TCN <- Forecast(TCN, N = 12, confidence = 80)
 ```
 
+## 5. Graficar
 
-## 5. Listo!
-
-Ya tenemos la proyección de la serie en 'TCN' para utilizar y graficar.
-
-```{r graficar, fig.align= "center", fig.height= 3, fig.width= 7}
-if (length(TCN) > 0){
-tail(TCN, 10)
-plot(TCN , main = "Tipo de Cambio Nominal ($/USD)")}
+```{r graficar, fig.align="center", fig.height=3, fig.width=7}
+tail(TCN, 12)
+plot(TCN, main = "Tipo de Cambio Nominal ($/USD)")
 ```
-
-

@@ -32,5 +32,10 @@ Useful links:
 \author{
 \strong{Maintainer}: Fernando Garcia Diaz \email{fmgarciadiaz78@gmail.com}
 
+Authors:
+\itemize{
+  \item Fernando Garcia Diaz \email{fmgarciadiaz78@gmail.com}
+}
+
 }
 \keyword{internal}
